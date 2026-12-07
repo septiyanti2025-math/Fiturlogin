@@ -1,0 +1,238 @@
+
+import json
+import os
+
+def baca_data(file):
+    if os.path.exists(file):
+        with open(file, "r") as f:
+            return json.load(f)
+    return []
+
+def simpan_data(file, data):
+    with open(file, "w") as f:
+        json.dump(data, f, indent=4)
+
+# REGISTRASI
+def registrasi():
+    akun = baca_data("akun.json")
+    username = input("Username baru: ")
+
+    if any(a["username"] == username for a in akun):
+        print("Username sudah digunakan!")
+        return
+
+    password = input("Password baru: ")
+
+    akun.append({
+        "username": username,
+        "password": password
+    })
+
+    simpan_data("akun.json", akun)
+    print("Registrasi berhasil!")
+
+# LOGIN
+def login():
+    akun = baca_data("akun.json")
+
+    username = input("Username: ")
+    password = input("Password: ")
+
+    for a in akun:
+        if a["username"] == username and a["password"] == password:
+            print("Login berhasil!")
+            return True
+
+    print("Login gagal!")
+    return False
+
+# TAMBAH BARANG
+def tambah_barang():
+    barang = baca_data("barang.json")
+
+    nama = input("Nama barang: ")
+    harga = int(input("Harga: "))
+    stok = int(input("Stok: "))
+
+    if harga < 0 or stok < 0:
+        print("Harga dan stok tidak boleh negatif!")
+        return
+
+    barang.append({
+        "nama": nama,
+        "harga": harga,
+        "stok": stok
+    })
+
+    simpan_data("barang.json", barang)
+    print("Barang berhasil ditambahkan!")
+
+# LIHAT BARANG
+def lihat_barang():
+    barang = baca_data("barang.json")
+
+    print("\nDAFTAR BARANG")
+
+    for i, b in enumerate(barang):
+        print(i+1, b["nama"],
+              "Harga:", b["harga"],
+              "Stok:", b["stok"])
+
+# EDIT BARANG
+def edit_barang():
+    barang = baca_data("barang.json")
+    lihat_barang()
+
+    try:
+        nomor = int(input("Nomor barang: ")) - 1
+
+        if nomor < 0 or nomor >= len(barang):
+            print("Barang tidak ditemukan!")
+            return
+
+        nama = input("Nama baru: ")
+        harga = int(input("Harga baru: "))
+        stok = int(input("Stok baru: "))
+
+        if harga < 0 or stok < 0:
+            print("Nilai tidak boleh negatif!")
+            return
+
+        barang[nomor] = {
+            "nama": nama,
+            "harga": harga,
+            "stok": stok
+        }
+
+        simpan_data("barang.json", barang)
+        print("Barang berhasil diedit!")
+
+    except ValueError:
+        print("Input harus berupa angka!")
+
+# HAPUS BARANG
+def hapus_barang():
+    barang = baca_data("barang.json")
+    lihat_barang()
+
+    try:
+        nomor = int(input("Nomor barang: ")) - 1
+
+        if nomor < 0 or nomor >= len(barang):
+            print("Barang tidak ditemukan!")
+            return
+
+        barang.pop(nomor)
+        simpan_data("barang.json", barang)
+        print("Barang berhasil dihapus!")
+
+    except ValueError:
+        print("Input tidak valid!")
+
+# PENJUALAN
+def penjualan():
+    barang = baca_data("barang.json")
+    lihat_barang()
+
+    try:
+        nomor = int(input("Pilih barang: ")) - 1
+
+        if nomor < 0 or nomor >= len(barang):
+            print("Barang tidak ditemukan!")
+            return
+
+        jumlah = int(input("Jumlah terjual: "))
+
+        if jumlah <= 0:
+            print("Jumlah harus lebih dari nol!")
+            return
+
+        if jumlah > barang[nomor]["stok"]:
+            print("Stok tidak mencukupi!")
+            return
+
+        total = barang[nomor]["harga"] * jumlah
+        barang[nomor]["stok"] -= jumlah
+
+        riwayat = baca_data("penjualan.json")
+
+        riwayat.append({
+            "nama": barang[nomor]["nama"],
+            "jumlah": jumlah,
+            "total": total
+        })
+
+        simpan_data("barang.json", barang)
+        simpan_data("penjualan.json", riwayat)
+
+        print("Total pembayaran: Rp", total)
+
+    except ValueError:
+        print("Input harus berupa angka!")
+
+# LAPORAN
+def laporan():
+    riwayat = baca_data("penjualan.json")
+    total = 0
+
+    for r in riwayat:
+        print(r["nama"], r["jumlah"], r["total"])
+        total += r["total"]
+
+    print("Total penjualan: Rp", total)
+
+# MENU
+def menu():
+    while True:
+        print("""
+        === PEDAGANG SMART ===
+        1. Tambah Barang
+        2. Lihat Barang
+        3. Edit Barang
+        4. Hapus Barang
+        5. Penjualan
+        6. Laporan
+        7. Logout
+        """)
+
+        pilih = input("Pilih menu: ")
+
+        if pilih == "1":
+            tambah_barang()
+        elif pilih == "2":
+            lihat_barang()
+        elif pilih == "3":
+            edit_barang()
+        elif pilih == "4":
+            hapus_barang()
+        elif pilih == "5":
+            penjualan()
+        elif pilih == "6":
+            laporan()
+        elif pilih == "7":
+            print("Berhasil logout!")
+            break
+        else:
+            print("Pilihan salah!")
+
+# PROGRAM UTAMA
+while True:
+    print("""
+    === PEDAGANG SMART ===
+    1. Registrasi
+    2. Login
+    3. Keluar
+    """)
+
+    pilihan = input("Pilih: ")
+
+    if pilihan == "1":
+        registrasi()
+    elif pilihan == "2":
+        if login():
+            menu()
+    elif pilihan == "3":
+        print("Terima kasih!")
+        break
+    else:
+        print("Pilihan tidak tersedia!")
